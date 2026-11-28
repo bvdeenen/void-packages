@@ -1,0 +1,37 @@
+# Template file for 'filen-desktop'
+pkgname=filen-desktop
+version=3.0.55
+revision=1
+archs="x86_64"
+depends="gtk+3 nss libnotify libsecret xdg-utils hicolor-icon-theme"
+short_desc="Desktop client for Filen end-to-end encrypted cloud storage"
+maintainer="Bart van Deenen <bartvandeenen@fastmail.fm>"
+license="AGPL-3.0-only"
+homepage="https://filen.io"
+changelog="https://github.com/FilenCloudDienste/filen-desktop/releases"
+distfiles="https://github.com/FilenCloudDienste/filen-desktop/releases/download/v${version}/Filen_linux_amd64.deb"
+checksum=3e12935b7467dbde6c5e6f7b1a2592ff8503969676a5940dac5dea1a78b512c7
+nostrip=yes
+nopie=yes
+
+post_extract() {
+	local unpacked=opt/Filen/resources/app.asar.unpacked
+	# drop binaries for other architectures / libcs
+	rm -f ${unpacked}/bin/rclone/rclone-linux-arm64
+	rm -f ${unpacked}/node_modules/@msgpackr-extract/msgpackr-extract-linux-x64/*.musl.node
+	rm -rf ${unpacked}/node_modules/@napi-rs/canvas-linux-x64-musl
+	# electron-updater can't replace a system package
+	rm -f opt/Filen/resources/app-update.yml
+}
+
+do_install() {
+	vmkdir opt
+	vcopy opt/Filen opt
+	chmod 4755 ${DESTDIR}/opt/Filen/chrome-sandbox
+
+	vmkdir usr/bin
+	ln -s /opt/Filen/Filen ${DESTDIR}/usr/bin/filen
+
+	vinstall usr/share/applications/Filen.desktop 644 usr/share/applications
+	vcopy usr/share/icons usr/share
+}
